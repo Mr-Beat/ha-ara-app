@@ -1,5 +1,7 @@
 """Constants for the ParaMeter integration."""
 
+from __future__ import annotations
+
 import base64
 from datetime import timedelta
 

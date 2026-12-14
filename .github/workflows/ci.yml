@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  lint:
+  lint-type-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,11 +17,32 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install ruff
-        run: pip install ruff
+      - name: Install dependencies
+        run: |
+          pip install ruff mypy pytest pytest-homeassistant-custom-component
 
-      - name: Run ruff check
-        run: ruff check custom_components
+      - name: Ruff check
+        run: ruff check custom_components tests
 
-      - name: Syntax check
-        run: python -m py_compile custom_components/ara_app/*.py
+      - name: Ruff format check
+        run: ruff format --check custom_components tests
+
+      - name: Mypy type check
+        run: mypy custom_components/ha_parameter
+
+      - name: Run pytest
+        run: pytest
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration

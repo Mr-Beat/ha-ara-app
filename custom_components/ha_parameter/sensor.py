@@ -16,6 +16,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import ParaMeterConfigEntry
 from .const import DOMAIN
 from .coordinator import ParaMeterDataUpdateCoordinator
 
@@ -71,11 +72,11 @@ ROOM_TRANSLATIONS: dict[str, str] = {
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ParaMeterConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up ParaMeter sensors from a config entry."""
-    coordinator: ParaMeterDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     data = coordinator.data or {}
 
     entities: list[SensorEntity] = []

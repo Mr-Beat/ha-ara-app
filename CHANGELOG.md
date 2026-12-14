@@ -2,6 +2,14 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [1.0.16] – 2026-12-14
+### Verbessert
+- Home-Assistant-Architektur auf `entry.runtime_data` umgestellt (`__init__.py`, `sensor.py`)
+- `reauth`- und `reconfigure`-Flows in `config_flow.py` ergänzt
+- `diagnostics.py` mit `async_redact_data` für sensible Daten hinzugefügt
+- `pyproject.toml` (`ruff`, `mypy`, `pytest`), `tests/test_integration.py` sowie erweiterten CI-Workflow (`hassfest`, `hacs`, `mypy`, `pytest`) ergänzt
+- Doppelte `icon.png`/`logo.png` entfernt und `strings.json` auf Englisch als Quellsprache umgestellt
+
 ## [1.0.15] – 2026-12-14
 ### Geändert
 - Alle internen Klassennamen, Docstrings und Log-Meldungen auf `ParaMeter*` vereinheitlicht

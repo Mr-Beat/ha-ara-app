@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="custom_components/ha_parameter/logo.png" alt="ParaMeter" width="180" />
+  <img src="custom_components/ha_parameter/brand/logo.png" alt="ParaMeter" width="180" />
 </p>
 
 # ParaMeter – Home Assistant Custom Integration

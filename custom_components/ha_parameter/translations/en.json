@@ -8,6 +8,22 @@
           "username": "Email",
           "password": "Password"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate ParaMeter",
+        "description": "Your credentials are no longer valid. Please sign in again.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure ParaMeter",
+        "description": "Update your login credentials.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -17,7 +33,9 @@
       "unknown": "Unexpected error during login."
     },
     "abort": {
-      "already_configured": "This tenant unit is already configured."
+      "already_configured": "This tenant unit is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Re-configuration was successful."
     }
   }
 }

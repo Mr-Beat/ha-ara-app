@@ -8,6 +8,22 @@
           "username": "E-Mail",
           "password": "Passwort"
         }
+      },
+      "reauth_confirm": {
+        "title": "ParaMeter erneut anmelden",
+        "description": "Deine Zugangsdaten sind nicht mehr gültig. Bitte melde dich erneut an.",
+        "data": {
+          "username": "E-Mail",
+          "password": "Passwort"
+        }
+      },
+      "reconfigure": {
+        "title": "ParaMeter neu konfigurieren",
+        "description": "Aktualisiere deine Zugangsdaten.",
+        "data": {
+          "username": "E-Mail",
+          "password": "Passwort"
+        }
       }
     },
     "error": {
@@ -17,7 +33,9 @@
       "unknown": "Unerwarteter Fehler bei der Anmeldung."
     },
     "abort": {
-      "already_configured": "Diese Wohneinheit ist bereits eingerichtet."
+      "already_configured": "Diese Wohneinheit ist bereits eingerichtet.",
+      "reauth_successful": "Erneute Anmeldung war erfolgreich.",
+      "reconfigure_successful": "Neukonfiguration war erfolgreich."
     }
   }
 }
