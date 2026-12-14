@@ -196,6 +196,7 @@ class ParaMeterApiClient:
                 "response_type": "code",
                 "scope": "openid",
                 "state": state,
+                "prompt": "login",
                 "code_challenge": code_challenge,
                 "code_challenge_method": "S256",
             }
@@ -203,45 +204,52 @@ class ParaMeterApiClient:
         auth_url = f"{OIDC_AUTH_URL}?{auth_params}"
         timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
 
+        location = ""
         try:
-            async with self._session.get(auth_url, timeout=timeout) as resp:
-                if resp.status >= 400:
+            async with self._session.get(auth_url, allow_redirects=False, timeout=timeout) as resp:
+                if resp.status in (301, 302, 303, 307, 308):
+                    location = resp.headers.get("Location", "")
+                    login_html = ""
+                    cookie_header = ""
+                elif resp.status >= 400:
                     raise ParaMeterApiError(f"Auth page returned HTTP {resp.status}")
-                login_html = await resp.text()
-                cookie_header = _extract_cookie_header(resp.headers)
+                else:
+                    login_html = await resp.text()
+                    cookie_header = _extract_cookie_header(resp.headers)
         except aiohttp.ClientError as err:
             raise ParaMeterApiError(f"Connection error reaching login page: {err}") from err
 
-        match = re.search(
-            r'<form[^>]+action="([^"]+login-actions/authenticate[^"]+)"',
-            login_html,
-        )
-        if not match:
-            raise ParaMeterApiError("Could not find login form.")
-        action_url = html.unescape(match.group(1))
+        if not location:
+            match = re.search(
+                r'<form[^>]+action="([^"]+login-actions/authenticate[^"]+)"',
+                login_html,
+            )
+            if not match:
+                raise ParaMeterApiError("Could not find login form.")
+            action_url = html.unescape(match.group(1))
 
-        form_data = {
-            "username": self._username,
-            "password": self._password,
-            "credentialId": "",
-        }
-        post_headers: dict[str, str] = {}
-        if cookie_header:
-            post_headers["Cookie"] = cookie_header
+            form_data = {
+                "username": self._username,
+                "password": self._password,
+                "credentialId": "",
+            }
+            post_headers: dict[str, str] = {}
+            if cookie_header:
+                post_headers["Cookie"] = cookie_header
 
-        try:
-            async with self._session.post(
-                action_url,
-                data=form_data,
-                headers=post_headers,
-                allow_redirects=False,
-                timeout=timeout,
-            ) as resp:
-                if resp.status not in (301, 302, 303, 307, 308):
-                    raise ParaMeterAuthError("Invalid email or password.")
-                location = resp.headers.get("Location", "")
-        except aiohttp.ClientError as err:
-            raise ParaMeterApiError(f"Connection error submitting login: {err}") from err
+            try:
+                async with self._session.post(
+                    action_url,
+                    data=form_data,
+                    headers=post_headers,
+                    allow_redirects=False,
+                    timeout=timeout,
+                ) as resp:
+                    if resp.status not in (301, 302, 303, 307, 308):
+                        raise ParaMeterAuthError("Invalid email or password.")
+                    location = resp.headers.get("Location", "")
+            except aiohttp.ClientError as err:
+                raise ParaMeterApiError(f"Connection error submitting login: {err}") from err
 
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(location).query)
         if "code" not in qs:

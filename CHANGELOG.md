@@ -2,6 +2,11 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [2.0.1] – 2026-12-14
+### Behoben
+- OIDC-Login bei gemeinsamer Home-Assistant-`ClientSession` korrigiert (`prompt=login` + Redirect-Handling, verhindert `Could not find login form.` nach dem Einrichten)
+- `tests/__init__.py` ergänzt, damit `pytest` in GitHub Actions sauber durchläuft
+
 ## [2.0.0] – 2026-12-14
 ### Breaking Changes (Neuinstallation empfohlen)
 - Neue stabile `unique_id`-Struktur auf Basis von `tenant_unit_id` (`<tenant_unit_id>_category_<key>` und `<tenant_unit_id>_meter_<device_number>`)
