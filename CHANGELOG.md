@@ -2,6 +2,10 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [1.0.12] – 2026-12-14
+### Geändert
+- `integration_type` in `manifest.json` von `hub` auf `service` umgestellt
+
 ## [1.0.11] – 2026-12-14
 ### Geändert
 - Standardname des Konfigurationseintrags in Home Assistant auf `ParaMeter (<Straße> <Hausnummer>)` umgestellt
