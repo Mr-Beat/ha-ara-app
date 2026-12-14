@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator for the araApp integration."""
+"""DataUpdateCoordinator for the ParaMeter integration."""
 
 from __future__ import annotations
 
@@ -12,19 +12,19 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import AraApiClient, AraApiError, AraAuthError
+from .api import ParaMeterApiClient, ParaMeterApiError, ParaMeterAuthError
 from .const import CONF_AREA, CONF_TENANT_UNIT_ID, DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class AraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Class to manage fetching araApp data from the API."""
+class ParaMeterDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Class to manage fetching ParaMeter data from the API."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.entry = entry
         session = async_get_clientsession(hass)
-        self.client = AraApiClient(
+        self.client = ParaMeterApiClient(
             session=session,
             username=entry.data[CONF_USERNAME],
             password=entry.data[CONF_PASSWORD],
@@ -37,13 +37,13 @@ class AraDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch data from araApp API."""
+        """Fetch data from ParaMeter API."""
         try:
             return await self.client.async_fetch_data(
                 tenant_unit_id=self.entry.data.get(CONF_TENANT_UNIT_ID),
                 area=self.entry.data.get(CONF_AREA),
             )
-        except AraAuthError as err:
+        except ParaMeterAuthError as err:
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
-        except AraApiError as err:
-            raise UpdateFailed(f"Error communicating with araApp API: {err}") from err
+        except ParaMeterApiError as err:
+            raise UpdateFailed(f"Error communicating with ParaMeter API: {err}") from err

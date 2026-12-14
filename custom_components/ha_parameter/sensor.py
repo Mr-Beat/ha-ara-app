@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .coordinator import AraDataUpdateCoordinator
+from .coordinator import ParaMeterDataUpdateCoordinator
 
 CATEGORY_META: dict[str, tuple[str, SensorDeviceClass, str, str, str]] = {
     "heating": (
@@ -75,16 +75,16 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up ParaMeter sensors from a config entry."""
-    coordinator: AraDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: ParaMeterDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
     data = coordinator.data or {}
 
     entities: list[SensorEntity] = []
 
     for cat_key in data.get("categories", {}):
-        entities.append(AraCategorySensor(coordinator, entry, cat_key))
+        entities.append(ParaMeterCategorySensor(coordinator, entry, cat_key))
 
     for device_number in data.get("meters", {}):
-        entities.append(AraMeterSensor(coordinator, entry, device_number))
+        entities.append(ParaMeterMeterSensor(coordinator, entry, device_number))
 
     async_add_entities(entities)
 
@@ -102,7 +102,7 @@ def _build_device_info(entry: ConfigEntry, data: dict[str, Any], group_key: str)
     )
 
 
-class AraCategorySensor(CoordinatorEntity[AraDataUpdateCoordinator], SensorEntity):
+class ParaMeterCategorySensor(CoordinatorEntity[ParaMeterDataUpdateCoordinator], SensorEntity):
     """Sensor representing monthly consumption for a category (heating, warmwater, coldwater)."""
 
     _attr_has_entity_name = True
@@ -110,7 +110,7 @@ class AraCategorySensor(CoordinatorEntity[AraDataUpdateCoordinator], SensorEntit
 
     def __init__(
         self,
-        coordinator: AraDataUpdateCoordinator,
+        coordinator: ParaMeterDataUpdateCoordinator,
         entry: ConfigEntry,
         category_key: str,
     ) -> None:
@@ -161,7 +161,7 @@ class AraCategorySensor(CoordinatorEntity[AraDataUpdateCoordinator], SensorEntit
         }
 
 
-class AraMeterSensor(CoordinatorEntity[AraDataUpdateCoordinator], SensorEntity):
+class ParaMeterMeterSensor(CoordinatorEntity[ParaMeterDataUpdateCoordinator], SensorEntity):
     """Sensor representing an individual physical meter reading."""
 
     _attr_has_entity_name = True
@@ -169,7 +169,7 @@ class AraMeterSensor(CoordinatorEntity[AraDataUpdateCoordinator], SensorEntity):
 
     def __init__(
         self,
-        coordinator: AraDataUpdateCoordinator,
+        coordinator: ParaMeterDataUpdateCoordinator,
         entry: ConfigEntry,
         device_number: str,
     ) -> None:

@@ -1,4 +1,4 @@
-"""Config flow for the araApp integration."""
+"""Config flow for the ParaMeter integration."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import AraApiClient, AraApiError, AraAuthError
+from .api import ParaMeterApiClient, ParaMeterApiError, ParaMeterAuthError
 from .const import CONF_AREA, CONF_TENANT_UNIT_ID, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -23,8 +23,8 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 
-class AraAppConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for araApp."""
+class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for ParaMeter."""
 
     VERSION = 1
 
@@ -36,19 +36,19 @@ class AraAppConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             session = async_get_clientsession(self.hass)
-            client = AraApiClient(
+            client = ParaMeterApiClient(
                 session=session,
                 username=user_input[CONF_USERNAME],
                 password=user_input[CONF_PASSWORD],
             )
             try:
                 units = await client.async_get_units()
-            except AraAuthError:
+            except ParaMeterAuthError:
                 errors["base"] = "invalid_auth"
-            except AraApiError:
+            except ParaMeterApiError:
                 errors["base"] = "cannot_connect"
             except Exception:
-                _LOGGER.exception("Unexpected exception during araApp login")
+                _LOGGER.exception("Unexpected exception during ParaMeter login")
                 errors["base"] = "unknown"
             else:
                 if not units:
@@ -65,7 +65,7 @@ class AraAppConfigFlow(ConfigFlow, domain=DOMAIN):
                     try:
                         token = await client.async_get_access_token()
                         unit_label = await client.async_get_unit_label(token, tenant_unit_id, area)
-                    except AraApiError:
+                    except ParaMeterApiError:
                         pass
 
                     data = {

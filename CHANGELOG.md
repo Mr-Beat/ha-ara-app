@@ -2,6 +2,10 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [1.0.15] – 2026-12-14
+### Geändert
+- Alle internen Klassennamen, Docstrings und Log-Meldungen auf `ParaMeter*` vereinheitlicht
+
 ## [1.0.14] – 2026-12-14
 ### Geändert
 - Zähler-Sensornamen auf `<Raum> <Typ> (<Gerätenummer>)` umgestellt

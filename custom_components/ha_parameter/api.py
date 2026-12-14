@@ -26,15 +26,15 @@ from .const import (
 )
 
 
-class AraApiError(Exception):
+class ParaMeterApiError(Exception):
     """Raised when an API or network error occurs."""
 
 
-class AraAuthError(AraApiError):
+class ParaMeterAuthError(ParaMeterApiError):
     """Raised when authentication fails."""
 
 
-class AraApiClient:
+class ParaMeterApiClient:
     """Async client for ParaMeter."""
 
     def __init__(self, session: aiohttp.ClientSession, username: str, password: str) -> None:
@@ -74,17 +74,17 @@ class AraApiClient:
             try:
                 async with auth_session.get(auth_url) as resp:
                     if resp.status >= 400:
-                        raise AraApiError(f"Auth page returned HTTP {resp.status}")
+                        raise ParaMeterApiError(f"Auth page returned HTTP {resp.status}")
                     login_html = await resp.text()
             except aiohttp.ClientError as err:
-                raise AraApiError(f"Connection error reaching login page: {err}") from err
+                raise ParaMeterApiError(f"Connection error reaching login page: {err}") from err
 
             match = re.search(
                 r'<form[^>]+action="([^"]+login-actions/authenticate[^"]+)"',
                 login_html,
             )
             if not match:
-                raise AraApiError("Could not find Keycloak login form.")
+                raise ParaMeterApiError("Could not find Keycloak login form.")
             action_url = html.unescape(match.group(1))
 
             form_data = {
@@ -100,14 +100,14 @@ class AraApiClient:
                     allow_redirects=False,
                 ) as resp:
                     if resp.status not in (301, 302, 303, 307, 308):
-                        raise AraAuthError("Invalid email or password.")
+                        raise ParaMeterAuthError("Invalid email or password.")
                     location = resp.headers.get("Location", "")
             except aiohttp.ClientError as err:
-                raise AraApiError(f"Connection error submitting login: {err}") from err
+                raise ParaMeterApiError(f"Connection error submitting login: {err}") from err
 
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(location).query)
         if "code" not in qs:
-            raise AraAuthError("Authorization code missing in redirect (check credentials).")
+            raise ParaMeterAuthError("Authorization code missing in redirect (check credentials).")
 
         tok_data = {
             "grant_type": "authorization_code",
@@ -124,11 +124,11 @@ class AraApiClient:
                 timeout=timeout,
             ) as resp:
                 if resp.status >= 400:
-                    raise AraAuthError(f"Token exchange failed (HTTP {resp.status})")
+                    raise ParaMeterAuthError(f"Token exchange failed (HTTP {resp.status})")
                 token_json = await resp.json()
                 return token_json["access_token"]
         except aiohttp.ClientError as err:
-            raise AraApiError(f"Connection error exchanging token: {err}") from err
+            raise ParaMeterApiError(f"Connection error exchanging token: {err}") from err
 
     async def _api_request(
         self,
@@ -154,13 +154,13 @@ class AraApiClient:
                 timeout=timeout,
             ) as resp:
                 if resp.status == 401:
-                    raise AraAuthError("Unauthorized (token rejected).")
+                    raise ParaMeterAuthError("Unauthorized (token rejected).")
                 if resp.status >= 400:
                     text = await resp.text()
-                    raise AraApiError(f"API error HTTP {resp.status} on {url}: {text[:200]}")
+                    raise ParaMeterApiError(f"API error HTTP {resp.status} on {url}: {text[:200]}")
                 return await resp.json()
         except aiohttp.ClientError as err:
-            raise AraApiError(f"Connection error calling {url}: {err}") from err
+            raise ParaMeterApiError(f"Connection error calling {url}: {err}") from err
 
     async def async_get_units(self) -> list[dict[str, Any]]:
         """Return active tenant units for the authenticated user."""
@@ -211,7 +211,7 @@ class AraApiClient:
             )
             active = [p for p in permissions if p.get("active")]
             if not active:
-                raise AraApiError("No active tenant unit found for this account.")
+                raise ParaMeterApiError("No active tenant unit found for this account.")
             tenant_unit_id = active[0]["tenantUnitId"]
             area = active[0]["area"]
 
