@@ -26,4 +26,4 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParaMeterConfigEntry) ->
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParaMeterConfigEntry) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    return bool(await hass.config_entries.async_unload_platforms(entry, PLATFORMS))

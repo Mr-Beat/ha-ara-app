@@ -37,5 +37,18 @@
       "reauth_successful": "Re-authentication was successful.",
       "reconfigure_successful": "Re-configuration was successful."
     }
+  },
+  "entity": {
+    "sensor": {
+      "heating_consumption": {
+        "name": "Heating consumption"
+      },
+      "warmwater_consumption": {
+        "name": "Hot water consumption"
+      },
+      "coldwater_consumption": {
+        "name": "Cold water consumption"
+      }
+    }
   }
 }

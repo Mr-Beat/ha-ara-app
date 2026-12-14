@@ -2,6 +2,14 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [1.0.17] – 2026-12-14
+### Verbessert
+- `api.py`: Gemeinsame Home-Assistant-`ClientSession` durchgängig genutzt (kein eigenes `ClientSession`-Objekt mehr beim Login) sowie Parsing/Monats-Fallback sauber getrennt
+- `sensor.py`: Deklarative `SensorEntityDescription` mit `translation_key` für Kategorie-Sensoren eingeführt
+- `brand/icon.png` (29 KB) und `brand/logo.png` (91 KB) komprimiert
+- `issue_tracker` in `manifest.json` und Repository-Topics für HACS-Validierung ergänzt
+- Testabdeckung erweitert (`already_configured`, `reauth`, Coordinator-Fehlerfälle, leere API-Antworten)
+
 ## [1.0.16] – 2026-12-14
 ### Verbessert
 - Home-Assistant-Architektur auf `entry.runtime_data` umgestellt (`__init__.py`, `sensor.py`)

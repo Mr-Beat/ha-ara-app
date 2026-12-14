@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
+    SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfEnergy, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -20,27 +21,41 @@ from . import ParaMeterConfigEntry
 from .const import DOMAIN
 from .coordinator import ParaMeterDataUpdateCoordinator
 
-CATEGORY_META: dict[str, tuple[str, SensorDeviceClass, str, str, str]] = {
-    "heating": (
-        "Heizung Verbrauch",
-        SensorDeviceClass.ENERGY,
-        UnitOfEnergy.KILO_WATT_HOUR,
-        "consumption_kwh",
-        "mdi:radiator",
+
+@dataclass(frozen=True, kw_only=True)
+class ParaMeterCategorySensorDescription(SensorEntityDescription):
+    """Describes a ParaMeter category consumption sensor."""
+
+    value_field: str
+
+
+CATEGORY_DESCRIPTIONS: dict[str, ParaMeterCategorySensorDescription] = {
+    "heating": ParaMeterCategorySensorDescription(
+        key="heating",
+        translation_key="heating_consumption",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:radiator",
+        value_field="consumption_kwh",
     ),
-    "warmwater": (
-        "Warmwasser Verbrauch",
-        SensorDeviceClass.ENERGY,
-        UnitOfEnergy.KILO_WATT_HOUR,
-        "consumption_kwh",
-        "mdi:water-thermometer",
+    "warmwater": ParaMeterCategorySensorDescription(
+        key="warmwater",
+        translation_key="warmwater_consumption",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:water-thermometer",
+        value_field="consumption_kwh",
     ),
-    "coldwater": (
-        "Kaltwasser Verbrauch",
-        SensorDeviceClass.WATER,
-        UnitOfVolume.CUBIC_METERS,
-        "consumption",
-        "mdi:water",
+    "coldwater": ParaMeterCategorySensorDescription(
+        key="coldwater",
+        translation_key="coldwater_consumption",
+        device_class=SensorDeviceClass.WATER,
+        native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:water",
+        value_field="consumption",
     ),
 }
 
@@ -82,7 +97,19 @@ async def async_setup_entry(
     entities: list[SensorEntity] = []
 
     for cat_key in data.get("categories", {}):
-        entities.append(ParaMeterCategorySensor(coordinator, entry, cat_key))
+        description = CATEGORY_DESCRIPTIONS.get(
+            cat_key,
+            ParaMeterCategorySensorDescription(
+                key=cat_key,
+                name=cat_key.title(),
+                device_class=SensorDeviceClass.ENERGY,
+                native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+                state_class=SensorStateClass.TOTAL,
+                icon="mdi:gauge",
+                value_field="consumption_kwh",
+            ),
+        )
+        entities.append(ParaMeterCategorySensor(coordinator, entry, description))
 
     for device_number in data.get("meters", {}):
         entities.append(ParaMeterMeterSensor(coordinator, entry, device_number))
@@ -90,9 +117,13 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-def _build_device_info(entry: ConfigEntry, data: dict[str, Any], group_key: str) -> DeviceInfo:
-    unit_id = data.get("tenant_unit_id", entry.entry_id)
-    unit_label = data.get("unit_label", "Unit")
+def _build_device_info(
+    entry: ParaMeterConfigEntry,
+    data: dict[str, Any],
+    group_key: str,
+) -> DeviceInfo:
+    unit_id = str(data.get("tenant_unit_id", entry.entry_id))
+    unit_label = str(data.get("unit_label", "Unit"))
     group_label = DEVICE_GROUPS.get(group_key, group_key.title())
     return DeviceInfo(
         identifiers={(DOMAIN, f"{unit_id}_{group_key}")},
@@ -104,37 +135,22 @@ def _build_device_info(entry: ConfigEntry, data: dict[str, Any], group_key: str)
 
 
 class ParaMeterCategorySensor(CoordinatorEntity[ParaMeterDataUpdateCoordinator], SensorEntity):
-    """Sensor representing monthly consumption for a category (heating, warmwater, coldwater)."""
+    """Sensor representing monthly consumption for a category."""
 
+    entity_description: ParaMeterCategorySensorDescription
     _attr_has_entity_name = True
-    _attr_state_class = SensorStateClass.TOTAL
 
     def __init__(
         self,
         coordinator: ParaMeterDataUpdateCoordinator,
-        entry: ConfigEntry,
-        category_key: str,
+        entry: ParaMeterConfigEntry,
+        description: ParaMeterCategorySensorDescription,
     ) -> None:
         super().__init__(coordinator)
+        self.entity_description = description
         self._entry = entry
-        self._category_key = category_key
-
-        label, device_class, unit, value_field, icon = CATEGORY_META.get(
-            category_key,
-            (
-                category_key.title(),
-                SensorDeviceClass.ENERGY,
-                UnitOfEnergy.KILO_WATT_HOUR,
-                "consumption_kwh",
-                "mdi:gauge",
-            ),
-        )
-        self._value_field = value_field
-        self._attr_name = label
-        self._attr_device_class = device_class
-        self._attr_native_unit_of_measurement = unit
-        self._attr_icon = icon
-        self._attr_unique_id = f"{entry.entry_id}_cat_{category_key}"
+        self._category_key = description.key
+        self._attr_unique_id = f"{entry.entry_id}_cat_{description.key}"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -142,15 +158,18 @@ class ParaMeterCategorySensor(CoordinatorEntity[ParaMeterDataUpdateCoordinator],
 
     @property
     def native_value(self) -> float | None:
-        cat = (self.coordinator.data or {}).get("categories", {}).get(self._category_key)
+        cat: dict[str, Any] | None = (
+            (self.coordinator.data or {}).get("categories", {}).get(self._category_key)
+        )
         if not cat:
             return None
-        return cat.get(self._value_field)
+        val = cat.get(self.entity_description.value_field)
+        return float(val) if isinstance(val, (int, float)) else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         data = self.coordinator.data or {}
-        cat = data.get("categories", {}).get(self._category_key, {})
+        cat: dict[str, Any] = data.get("categories", {}).get(self._category_key, {})
         return {
             "reading_date": data.get("reading_date"),
             "consumption_native": cat.get("consumption"),
@@ -171,17 +190,17 @@ class ParaMeterMeterSensor(CoordinatorEntity[ParaMeterDataUpdateCoordinator], Se
     def __init__(
         self,
         coordinator: ParaMeterDataUpdateCoordinator,
-        entry: ConfigEntry,
+        entry: ParaMeterConfigEntry,
         device_number: str,
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
         self._device_number = device_number
 
-        meter = (coordinator.data or {}).get("meters", {}).get(device_number, {})
-        cost_type = meter.get("cost_type", "coldwater")
+        meter: dict[str, Any] = (coordinator.data or {}).get("meters", {}).get(device_number, {})
+        cost_type = str(meter.get("cost_type", "coldwater"))
         self._cost_type = cost_type
-        device_type = meter.get("device_type", "")
+        device_type = str(meter.get("device_type", ""))
         raw_room = str(meter.get("room") or meter.get("room_name") or "").upper()
         room_de = ROOM_TRANSLATIONS.get(raw_room, raw_room.title() if raw_room else "")
 
@@ -209,17 +228,21 @@ class ParaMeterMeterSensor(CoordinatorEntity[ParaMeterDataUpdateCoordinator], Se
 
     @property
     def native_value(self) -> float | None:
-        meter = (self.coordinator.data or {}).get("meters", {}).get(self._device_number)
+        meter: dict[str, Any] | None = (
+            (self.coordinator.data or {}).get("meters", {}).get(self._device_number)
+        )
         if not meter:
             return None
         val = meter.get("period_end_value")
         if val is None:
             val = meter.get("period_begin_value")
-        return val
+        return float(val) if isinstance(val, (int, float)) else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        meter = (self.coordinator.data or {}).get("meters", {}).get(self._device_number, {})
+        meter: dict[str, Any] = (
+            (self.coordinator.data or {}).get("meters", {}).get(self._device_number, {})
+        )
         return {
             "device_number": self._device_number,
             "cost_type": meter.get("cost_type"),

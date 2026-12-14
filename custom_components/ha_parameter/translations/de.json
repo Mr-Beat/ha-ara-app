@@ -37,5 +37,18 @@
       "reauth_successful": "Erneute Anmeldung war erfolgreich.",
       "reconfigure_successful": "Neukonfiguration war erfolgreich."
     }
+  },
+  "entity": {
+    "sensor": {
+      "heating_consumption": {
+        "name": "Heizung Verbrauch"
+      },
+      "warmwater_consumption": {
+        "name": "Warmwasser Verbrauch"
+      },
+      "coldwater_consumption": {
+        "name": "Kaltwasser Verbrauch"
+      }
+    }
   }
 }
