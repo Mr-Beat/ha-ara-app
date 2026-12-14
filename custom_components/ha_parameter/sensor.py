@@ -193,8 +193,12 @@ class AraMeterSensor(CoordinatorEntity[AraDataUpdateCoordinator], SensorEntity):
 
         type_label, icon = METER_TYPE_LABELS.get(cost_type, ("Zähler", "mdi:counter"))
         self._attr_icon = icon
-        room_part = f" {room_de}" if room_de else ""
-        self._attr_name = f"{type_label}{room_part} ({device_number})"
+        if room_de:
+            self._attr_name = f"{room_de} {type_label} ({device_number})"
+            self._attr_suggested_object_id = f"{room_de}_{type_label}_{device_number}".lower()
+        else:
+            self._attr_name = f"{type_label} ({device_number})"
+            self._attr_suggested_object_id = f"{type_label}_{device_number}".lower()
         self._attr_unique_id = f"{entry.entry_id}_meter_{device_number}"
 
     @property

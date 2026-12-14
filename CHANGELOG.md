@@ -2,6 +2,11 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [1.0.14] – 2026-12-14
+### Geändert
+- Zähler-Sensornamen auf `<Raum> <Typ> (<Gerätenummer>)` umgestellt
+- Kurze Wunsch-Entity-IDs über `suggested_object_id` (`sensor.<raum>_<typ>_<gerätenummer>`) hinterlegt
+
 ## [1.0.13] – 2026-12-14
 ### Geändert
 - Geräte- und Zählerbezeichnungen auf `Heizung`, `Warmwasser` und `Kaltwasser` vereinheitlicht
