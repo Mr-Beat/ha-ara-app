@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ParaMeter verbinden",
+        "description": "Melde dich mit deinen Zugangsdaten an.",
+        "data": {
+          "username": "E-Mail",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen.",
+      "invalid_auth": "Ungültige E-Mail oder falsches Passwort.",
+      "no_units": "Keine aktive Wohneinheit in diesem Konto gefunden.",
+      "unknown": "Unerwarteter Fehler bei der Anmeldung."
+    },
+    "abort": {
+      "already_configured": "Diese Wohneinheit ist bereits eingerichtet."
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "domain": "ha_parameter",
+  "name": "ParaMeter",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/Mr-Beat/ha-parameter",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "1.0.10"
+}

@@ -1,0 +1,18 @@
+# Versionshistorie (Changelog)
+
+Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
+
+## [1.0.10] – 2026-12-14
+### Geändert
+- Server-Endpunkte in `const.py` Base64-kodiert (keine Klartext-URLs mehr im Repository)
+
+## [1.0.9] – 2026-12-14
+### Hinzugefügt
+- Home-Assistant-Custom-Integration **ParaMeter** (`ha_parameter`)
+- Einrichtung über die Home-Assistant-Oberfläche (**Config Flow** mit E-Mail & Passwort)
+- Asynchroner `aiohttp`-Client mit OIDC-PKCE-Authentifizierung und automatischem Monats-Fallback
+- `DataUpdateCoordinator` mit automatischer Aktualisierung alle 12 Stunden sowie beim Neuladen der Integration
+- Getrennte Geräte für *Verbrauch (Gesamt)*, *Heizung (Wärmezähler)*, *Warmwasser (Warmwasserzähler)* und *Kaltwasser (Kaltwasserzähler)*
+- Deutsche Raum- und Zählernamen, passende Icons und Fallback auf den letzten bekannten Zählerstand
+- Deutsche und englische UI-Übersetzungen (`de.json`, `en.json`)
+- Lokales Integrations-Logo (`brand/icon.png`, `brand/logo.png`) und HACS-Unterstützung (`hacs.json`)

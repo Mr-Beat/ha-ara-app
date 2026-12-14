@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect ParaMeter",
+        "description": "Sign in with your credentials.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect.",
+      "invalid_auth": "Invalid email or password.",
+      "no_units": "No active tenant unit found in this account.",
+      "unknown": "Unexpected error during login."
+    },
+    "abort": {
+      "already_configured": "This tenant unit is already configured."
+    }
+  }
+}
