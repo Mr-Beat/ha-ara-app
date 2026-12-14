@@ -25,6 +25,7 @@ from .const import (
     REDIRECT_URI,
     REQUEST_TIMEOUT,
 )
+from .models import CategoryConsumption, MeterReading, ParaMeterData, UnitInfo
 
 
 class ParaMeterApiError(Exception):
@@ -35,8 +36,21 @@ class ParaMeterAuthError(ParaMeterApiError):
     """Raised when authentication fails."""
 
 
+def _to_float_or_none(val: Any) -> float | None:
+    """Safely convert an API numeric value to float or None."""
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return float(val)
+    return None
+
+
+def _to_float(val: Any, default: float = 0.0) -> float:
+    """Safely convert an API numeric value to float with a default."""
+    converted = _to_float_or_none(val)
+    return converted if converted is not None else default
+
+
 def _decode_jwt_sub(token: str) -> str:
-    """Extract the `sub` claim from a JWT access token without external libraries."""
+    """Extract the `sub` claim from a JWT access token."""
     parts = token.split(".")
     if len(parts) < 2:
         raise ParaMeterAuthError("Malformed access token.")
@@ -56,7 +70,20 @@ def _extract_cookie_header(headers: Any) -> str:
     return "; ".join(f"{name}={morsel.value}" for name, morsel in jar.items())
 
 
-def _parse_eed_response(
+def _extract_unit_label(real_estate: dict[str, Any], fallback: str = "") -> str:
+    """Extract street name and house number from a real estate response."""
+    address = real_estate.get("address") or {}
+    streets = address.get("streets") or []
+    if streets:
+        street_name = str(streets[0].get("streetName", ""))
+        house_number = str(streets[0].get("houseNumber", ""))
+        label = f"{street_name} {house_number}".strip()
+        if label:
+            return label
+    return fallback
+
+
+def parse_eed_response(
     eed_list: list[dict[str, Any]],
     *,
     reading_date: str,
@@ -64,28 +91,13 @@ def _parse_eed_response(
     real_estate_id: str,
     area: int,
     real_estate: dict[str, Any],
-) -> dict[str, Any]:
-    """Parse raw EED API response into structured category and meter data."""
+) -> ParaMeterData:
+    """Parse raw EED API response into typed ParaMeterData."""
     address = real_estate.get("address") or {}
-    streets = address.get("streets") or []
-    if streets:
-        street_name = streets[0].get("streetName", "")
-        house_number = streets[0].get("houseNumber", "")
-        street_label = f"{street_name} {house_number}".strip()
-    else:
-        street_label = tenant_unit_id
+    unit_label = _extract_unit_label(real_estate, fallback=tenant_unit_id) or "Unit"
 
-    result: dict[str, Any] = {
-        "updated_at": datetime.datetime.now(datetime.UTC).isoformat(),
-        "reading_date": reading_date,
-        "tenant_unit_id": tenant_unit_id,
-        "real_estate_id": real_estate_id,
-        "area": area,
-        "unit_label": street_label or "Unit",
-        "address": address,
-        "categories": {},
-        "meters": {},
-    }
+    categories: dict[str, CategoryConsumption] = {}
+    meters: dict[str, MeterReading] = {}
 
     for item in eed_list:
         cost_type = str(item.get("costType", "UNKNOWN")).lower()
@@ -94,30 +106,31 @@ def _parse_eed_response(
         summaries = current.get("deviceConsumptionSummaries") or []
         lm_summaries = last_month.get("deviceConsumptionSummaries") or []
 
-        total_consumption = summaries[0].get("consumption", 0.0) if summaries else 0.0
-        total_kwh = summaries[0].get("consumptionAsKwh", 0.0) if summaries else 0.0
-        lm_consumption = lm_summaries[0].get("consumption", 0.0) if lm_summaries else 0.0
-        lm_kwh = lm_summaries[0].get("consumptionAsKwh", 0.0) if lm_summaries else 0.0
-
-        result["categories"][cost_type] = {
-            "consumption": total_consumption,
-            "consumption_kwh": total_kwh,
-            "last_month_consumption": lm_consumption,
-            "last_month_consumption_kwh": lm_kwh,
-            "average_consumption": item.get("averageConsumption"),
-            "calculated_date": current.get("calculatedDate"),
-        }
+        categories[cost_type] = CategoryConsumption(
+            cost_type=cost_type,
+            consumption=_to_float(summaries[0].get("consumption") if summaries else 0.0),
+            consumption_kwh=_to_float(summaries[0].get("consumptionAsKwh") if summaries else 0.0),
+            last_month_consumption=_to_float(
+                lm_summaries[0].get("consumption") if lm_summaries else 0.0
+            ),
+            last_month_consumption_kwh=_to_float(
+                lm_summaries[0].get("consumptionAsKwh") if lm_summaries else 0.0
+            ),
+            average_consumption=_to_float_or_none(item.get("averageConsumption")),
+            calculated_date=current.get("calculatedDate"),
+        )
 
         lm_by_dev = {
-            d.get("deviceNumber"): d
+            str(d.get("deviceNumber")): d
             for d in (last_month.get("deviceConsumptions") or [])
             if d.get("deviceNumber")
         }
 
         for dev in current.get("deviceConsumptions") or []:
-            dev_num = dev.get("deviceNumber")
-            if not dev_num:
+            dev_num_raw = dev.get("deviceNumber")
+            if not dev_num_raw:
                 continue
+            dev_num = str(dev_num_raw)
             energy = dev.get("energyBaseCalculation") or {}
             formula = energy.get("consumptionKwhFormula") or {}
             begin_est = energy.get("periodBeginEstimatedReadingValue") or {}
@@ -127,24 +140,35 @@ def _parse_eed_response(
             lm_energy = lm_dev.get("energyBaseCalculation") or {}
             lm_formula = lm_energy.get("consumptionKwhFormula") or {}
 
-            result["meters"][dev_num] = {
-                "cost_type": cost_type,
-                "device_type": dev.get("deviceType"),
-                "room": dev.get("roomType"),
-                "room_name": dev.get("roomName"),
-                "period_begin_value": dev.get("periodBeginValue"),
-                "period_end_value": dev.get("periodEndValue"),
-                "begin_date": begin_est.get("readingDate"),
-                "end_date": end_est.get("readingDate"),
-                "consumption": formula.get("consumption", 0.0),
-                "consumption_kwh": formula.get("consumptionAsKwh", 0.0),
-                "percent_share": dev.get("percentShare", 0),
-                "last_month_end_value": lm_dev.get("periodEndValue"),
-                "last_month_consumption": lm_formula.get("consumption"),
-                "last_month_consumption_kwh": lm_formula.get("consumptionAsKwh"),
-            }
+            meters[dev_num] = MeterReading(
+                device_number=dev_num,
+                cost_type=cost_type,
+                device_type=str(dev.get("deviceType") or ""),
+                room=str(dev.get("roomType") or ""),
+                room_name=str(dev.get("roomName") or ""),
+                period_begin_value=_to_float_or_none(dev.get("periodBeginValue")),
+                period_end_value=_to_float_or_none(dev.get("periodEndValue")),
+                begin_date=begin_est.get("readingDate"),
+                end_date=end_est.get("readingDate"),
+                consumption=_to_float(formula.get("consumption")),
+                consumption_kwh=_to_float(formula.get("consumptionAsKwh")),
+                percent_share=_to_float(dev.get("percentShare")),
+                last_month_end_value=_to_float_or_none(lm_dev.get("periodEndValue")),
+                last_month_consumption=_to_float_or_none(lm_formula.get("consumption")),
+                last_month_consumption_kwh=_to_float_or_none(lm_formula.get("consumptionAsKwh")),
+            )
 
-    return result
+    return ParaMeterData(
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        reading_date=reading_date,
+        tenant_unit_id=tenant_unit_id,
+        real_estate_id=real_estate_id,
+        area=area,
+        unit_label=unit_label,
+        address=address,
+        categories=categories,
+        meters=meters,
+    )
 
 
 class ParaMeterApiClient:
@@ -279,11 +303,6 @@ class ParaMeterApiClient:
         except aiohttp.ClientError as err:
             raise ParaMeterApiError(f"Connection error during API request: {err}") from err
 
-    async def async_get_units(self) -> list[dict[str, Any]]:
-        """Return active tenant units for the authenticated user."""
-        token = await self.async_get_access_token()
-        return await self._async_get_units_with_token(token)
-
     async def _async_get_units_with_token(self, token: str) -> list[dict[str, Any]]:
         sub = _decode_jwt_sub(token)
         permissions: list[dict[str, Any]] = await self._api_request(
@@ -293,22 +312,28 @@ class ParaMeterApiClient:
         )
         return [p for p in permissions if p.get("active")]
 
-    async def async_get_unit_label(self, token: str, tenant_unit_id: str, area: int) -> str:
-        """Fetch street name and house number for a tenant unit."""
-        real_estate: dict[str, Any] = await self._api_request(
-            f"{REALESTATE_BASE}/v2/ewsrealestate/realestate/tenantunit/{tenant_unit_id}",
-            token,
-            area=area,
-        )
-        address = real_estate.get("address") or {}
-        streets = address.get("streets") or []
-        if streets:
-            street_name = streets[0].get("streetName", "")
-            house_number = streets[0].get("houseNumber", "")
-            label = f"{street_name} {house_number}".strip()
-            if label:
-                return label
-        return ""
+    async def async_authenticate_unit(self) -> UnitInfo:
+        """Authenticate once and return the active unit info including address label."""
+        token = await self.async_get_access_token()
+        active = await self._async_get_units_with_token(token)
+        if not active:
+            raise ParaMeterApiError("no_units")
+
+        tenant_unit_id = str(active[0]["tenantUnitId"])
+        area = int(active[0]["area"])
+
+        unit_label = ""
+        try:
+            real_estate: dict[str, Any] = await self._api_request(
+                f"{REALESTATE_BASE}/v2/ewsrealestate/realestate/tenantunit/{tenant_unit_id}",
+                token,
+                area=area,
+            )
+            unit_label = _extract_unit_label(real_estate)
+        except ParaMeterApiError:
+            pass
+
+        return UnitInfo(tenant_unit_id=tenant_unit_id, area=area, unit_label=unit_label)
 
     async def _async_fetch_eed_with_fallback(
         self,
@@ -358,7 +383,7 @@ class ParaMeterApiClient:
         tenant_unit_id: str | None = None,
         area: int | None = None,
         reading_date: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> ParaMeterData:
         """Fetch real estate info, consumption categories, and meter readings."""
         token = await self.async_get_access_token()
 
@@ -384,7 +409,7 @@ class ParaMeterApiClient:
             reading_date=reading_date,
         )
 
-        return _parse_eed_response(
+        return parse_eed_response(
             eed_list,
             reading_date=resolved_date,
             tenant_unit_id=tenant_unit_id,

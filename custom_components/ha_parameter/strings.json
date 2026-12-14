@@ -35,7 +35,8 @@
     "abort": {
       "already_configured": "This tenant unit is already configured.",
       "reauth_successful": "Re-authentication was successful.",
-      "reconfigure_successful": "Re-configuration was successful."
+      "reconfigure_successful": "Re-configuration was successful.",
+      "wrong_account": "The account does not match the configured tenant unit."
     }
   },
   "entity": {

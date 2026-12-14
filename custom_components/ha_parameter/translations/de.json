@@ -35,7 +35,8 @@
     "abort": {
       "already_configured": "Diese Wohneinheit ist bereits eingerichtet.",
       "reauth_successful": "Erneute Anmeldung war erfolgreich.",
-      "reconfigure_successful": "Neukonfiguration war erfolgreich."
+      "reconfigure_successful": "Neukonfiguration war erfolgreich.",
+      "wrong_account": "Das Konto stimmt nicht mit der eingerichteten Wohneinheit überein."
     }
   },
   "entity": {

@@ -2,6 +2,17 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [2.0.0] – 2026-12-14
+### Breaking Changes (Neuinstallation empfohlen)
+- Neue stabile `unique_id`-Struktur auf Basis von `tenant_unit_id` (`<tenant_unit_id>_category_<key>` und `<tenant_unit_id>_meter_<device_number>`)
+- Config-Flow-Version auf `2` erhöht; bitte bestehende Integration vor dem Update einmal entfernen und neu einrichten
+
+### Verbessert
+- Neues typsicheres Datenmodell in `models.py` (`ParaMeterData`, `CategoryConsumption`, `MeterReading`, `UnitInfo`)
+- Einmal-Login im Config Flow (`async_authenticate_unit`) sowie `unique_id`-Mismatch-Prüfung bei `reauth` und `reconfigure`
+- Deklarative `SensorEntityDescription`-Dataclasses für alle Kategorie- und Zählersensoren inkl. `SensorStateClass.TOTAL_INCREASING` für physische Zähler (Energy-Dashboard-ready) und `via_device`-Verknüpfung
+- Modulare `pytest`-Testsuite (`test_config_flow.py`, `test_coordinator.py`, `test_sensor.py`, `test_diagnostics.py`)
+
 ## [1.0.17] – 2026-12-14
 ### Verbessert
 - `api.py`: Gemeinsame Home-Assistant-`ClientSession` durchgängig genutzt (kein eigenes `ClientSession`-Objekt mehr beim Login) sowie Parsing/Monats-Fallback sauber getrennt

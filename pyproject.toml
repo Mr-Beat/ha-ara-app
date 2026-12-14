@@ -1,6 +1,6 @@
 [project]
 name = "ha-parameter"
-version = "1.0.15"
+version = "2.0.0"
 requires-python = ">=3.12"
 
 [tool.ruff]
@@ -19,5 +19,7 @@ ignore_missing_imports = true
 disallow_subclassing_any = false
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

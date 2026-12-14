@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
@@ -14,11 +13,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import ParaMeterApiClient, ParaMeterApiError, ParaMeterAuthError
 from .const import CONF_AREA, CONF_TENANT_UNIT_ID, DEFAULT_SCAN_INTERVAL, DOMAIN
+from .models import ParaMeterData
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class ParaMeterDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+class ParaMeterDataUpdateCoordinator(DataUpdateCoordinator[ParaMeterData]):
     """Class to manage fetching ParaMeter data from the API."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -36,8 +36,8 @@ class ParaMeterDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=DEFAULT_SCAN_INTERVAL,
         )
 
-    async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch data from ParaMeter API."""
+    async def _async_update_data(self) -> ParaMeterData:
+        """Fetch typed data from ParaMeter API."""
         try:
             return await self.client.async_fetch_data(
                 tenant_unit_id=self.entry.data.get(CONF_TENANT_UNIT_ID),

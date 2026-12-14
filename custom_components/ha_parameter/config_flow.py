@@ -27,36 +27,23 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for ParaMeter."""
 
-    VERSION = 1
+    VERSION = 2
 
-    async def _async_validate_and_get_unit(
+    async def _async_validate_credentials(
         self, username: str, password: str
     ) -> tuple[dict[str, Any], str]:
-        """Validate credentials and return unit data + address label."""
+        """Validate credentials with a single login and return config data + unit label."""
         session = async_get_clientsession(self.hass)
         client = ParaMeterApiClient(session=session, username=username, password=password)
-        units = await client.async_get_units()
-        if not units:
-            raise ParaMeterApiError("no_units")
-
-        unit = units[0]
-        tenant_unit_id: str = unit["tenantUnitId"]
-        area: int = unit["area"]
-
-        unit_label = ""
-        try:
-            token = await client.async_get_access_token()
-            unit_label = await client.async_get_unit_label(token, tenant_unit_id, area)
-        except ParaMeterApiError:
-            pass
+        unit = await client.async_authenticate_unit()
 
         data: dict[str, Any] = {
             CONF_USERNAME: username,
             CONF_PASSWORD: password,
-            CONF_TENANT_UNIT_ID: tenant_unit_id,
-            CONF_AREA: area,
+            CONF_TENANT_UNIT_ID: unit.tenant_unit_id,
+            CONF_AREA: unit.area,
         }
-        return data, unit_label
+        return data, unit.unit_label
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial step."""
@@ -64,7 +51,7 @@ class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                data, unit_label = await self._async_validate_and_get_unit(
+                data, unit_label = await self._async_validate_credentials(
                     user_input[CONF_USERNAME],
                     user_input[CONF_PASSWORD],
                 )
@@ -101,7 +88,7 @@ class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                data, _ = await self._async_validate_and_get_unit(
+                data, _ = await self._async_validate_credentials(
                     user_input[CONF_USERNAME],
                     user_input[CONF_PASSWORD],
                 )
@@ -113,6 +100,8 @@ class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected exception during ParaMeter reauth")
                 errors["base"] = "unknown"
             else:
+                await self.async_set_unique_id(data[CONF_TENANT_UNIT_ID])
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
                 return self.async_update_reload_and_abort(reauth_entry, data=data)
 
         return self.async_show_form(
@@ -138,7 +127,7 @@ class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                data, _ = await self._async_validate_and_get_unit(
+                data, _ = await self._async_validate_credentials(
                     user_input[CONF_USERNAME],
                     user_input[CONF_PASSWORD],
                 )
@@ -150,6 +139,8 @@ class ParaMeterConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected exception during ParaMeter reconfigure")
                 errors["base"] = "unknown"
             else:
+                await self.async_set_unique_id(data[CONF_TENANT_UNIT_ID])
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
                 return self.async_update_reload_and_abort(reconfigure_entry, data=data)
 
         return self.async_show_form(
