@@ -45,13 +45,13 @@ CATEGORY_META: dict[str, tuple[str, SensorDeviceClass, str, str, str]] = {
 
 DEVICE_GROUPS: dict[str, str] = {
     "summary": "Verbrauch (Gesamt)",
-    "heating": "Heizung (Wärmezähler)",
-    "warmwater": "Warmwasser (Warmwasserzähler)",
-    "coldwater": "Kaltwasser (Kaltwasserzähler)",
+    "heating": "Heizung",
+    "warmwater": "Warmwasser",
+    "coldwater": "Kaltwasser",
 }
 
 METER_TYPE_LABELS: dict[str, tuple[str, str]] = {
-    "heating": ("Wärmezähler", "mdi:radiator"),
+    "heating": ("Heizung", "mdi:radiator"),
     "warmwater": ("Warmwasser", "mdi:water-thermometer"),
     "coldwater": ("Kaltwasser", "mdi:water"),
 }
@@ -60,7 +60,8 @@ ROOM_TRANSLATIONS: dict[str, str] = {
     "BATHROOM": "Bad",
     "WC": "WC",
     "WASHHOUSE": "Waschküche",
-    "GARAGE": "Garage",
+    "GARAGE": "Garten",
+    "GA": "Garten",
     "KITCHEN": "Küche",
     "LIVINGROOM": "Wohnzimmer",
     "BEDROOM": "Schlafzimmer",
