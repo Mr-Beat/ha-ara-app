@@ -61,13 +61,21 @@ class AraAppConfigFlow(ConfigFlow, domain=DOMAIN):
                     await self.async_set_unique_id(tenant_unit_id)
                     self._abort_if_unique_id_configured()
 
+                    unit_label = ""
+                    try:
+                        token = await client.async_get_access_token()
+                        unit_label = await client.async_get_unit_label(token, tenant_unit_id, area)
+                    except AraApiError:
+                        pass
+
                     data = {
                         CONF_USERNAME: user_input[CONF_USERNAME],
                         CONF_PASSWORD: user_input[CONF_PASSWORD],
                         CONF_TENANT_UNIT_ID: tenant_unit_id,
                         CONF_AREA: area,
                     }
-                    title = f"ParaMeter ({user_input[CONF_USERNAME]})"
+                    label = unit_label or user_input[CONF_USERNAME]
+                    title = f"ParaMeter ({label})"
                     return self.async_create_entry(title=title, data=data)
 
         return self.async_show_form(

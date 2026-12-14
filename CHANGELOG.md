@@ -2,6 +2,10 @@
 
 Alle relevanten Änderungen an **ParaMeter** (`ha-parameter`) werden in dieser Datei dokumentiert.
 
+## [1.0.11] – 2026-12-14
+### Geändert
+- Standardname des Konfigurationseintrags in Home Assistant auf `ParaMeter (<Straße> <Hausnummer>)` umgestellt
+
 ## [1.0.10] – 2026-12-14
 ### Geändert
 - Server-Endpunkte in `const.py` Base64-kodiert (keine Klartext-URLs mehr im Repository)

@@ -175,6 +175,23 @@ class AraApiClient:
         )
         return [p for p in permissions if p.get("active")]
 
+    async def async_get_unit_label(self, token: str, tenant_unit_id: str, area: int) -> str:
+        """Fetch street name and house number for a tenant unit."""
+        real_estate = await self._api_request(
+            f"{REALESTATE_BASE}/v2/ewsrealestate/realestate/tenantunit/{tenant_unit_id}",
+            token,
+            area=area,
+        )
+        address = real_estate.get("address") or {}
+        streets = address.get("streets") or []
+        if streets:
+            street_name = streets[0].get("streetName", "")
+            house_number = streets[0].get("houseNumber", "")
+            label = f"{street_name} {house_number}".strip()
+            if label:
+                return label
+        return ""
+
     async def async_fetch_data(
         self,
         tenant_unit_id: str | None = None,
